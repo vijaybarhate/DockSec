@@ -29,6 +29,42 @@ All notable changes to DockSec are documented in this file.
   check. Older DockSec versions cannot read the new file. In `--json`, compose
   findings have a new key, `Subject`, with what the rule matched. (#468)
 
+- **`--fix` no longer converts an `ADD` that `COPY` cannot replace.** `ADD ${APP_URL} /app.jar`
+  became `COPY`, which cannot download, so the build failed. `ADD rootfs.txz /` was copied
+  instead of unpacked. Sources with a variable, `git://` and `ssh://` sources, more archive
+  names, and options that only `ADD` has are now left alone. (#454)
+
+- **`--export-vex FILE` no longer writes an empty OpenVEX document.** When no
+  waiver qualified, DockSec wrote a document with `"statements": []`, which the
+  OpenVEX schema rejects, and exited 0. It now prints "Nothing to export", does
+  not create or replace `FILE`, and exits 2, like the other cases where nothing
+  is written. Exit 0 now means `FILE` was written. (#372)
+
+### Added
+
+- **End-of-life base images are reported.** Each `FROM` in a Dockerfile is
+  checked against endoflife.date, including `ARG` defaults and every build
+  stage. A base past its end of life is `DOCKSEC-EOL-BASE` at HIGH, and one
+  within 90 days of it is MEDIUM, with the date and the nearest supported
+  release in the remediation. A stage that does not ship is one level lower.
+  Only product names are sent, responses are cached for 24 hours, and
+  `--offline` or the new `--no-eol` turns it off. Images that cannot be mapped,
+  such as private or digest-only ones, are counted in the coverage notes, and a
+  failed lookup is a detection gap. These findings are scored, so
+  `score_version` is now 5: a Dockerfile on an end-of-life base scores lower
+  than it did for the same scanner output. (#278)
+
+- **`--json` output and the JSON report now carry a top-level `schema_version`,
+  starting at `1`.** The shape is published as a JSON Schema in
+  `docs/output-schema/v1.json`, so automation built on the output can detect a
+  breaking change. The version is bumped only for breaking changes; new keys do
+  not change it. The rule is described on the "Reading the output" page of the
+  documentation site. (#305)
+
+## 2026.12.28.1
+
+### Fixed
+
 - **Compose checks now read every spelling of capabilities and security
   options.** `CAP_SYS_ADMIN`, `seccomp=unconfined` and `apparmor=unconfined` now
   give findings, and `no-new-privileges=true` or `no-new-privileges` without a
@@ -48,11 +84,6 @@ All notable changes to DockSec are documented in this file.
   suppressed unless the healthcheck is set to `disable: true`. Standalone
   Dockerfile scans are unchanged. (#399)
 
-- **`--fix` no longer converts an `ADD` that `COPY` cannot replace.** `ADD ${APP_URL} /app.jar`
-  became `COPY`, which cannot download, so the build failed. `ADD rootfs.txz /` was copied
-  instead of unpacked. Sources with a variable, `git://` and `ssh://` sources, more archive
-  names, and options that only `ADD` has are now left alone. (#454)
-
 - **`--update-baseline` no longer overwrites an existing baseline when the scan
   was incomplete.** Before, the baseline was saved even when Compose services
   failed to scan, images stayed unverified or detection gaps were reported,
@@ -68,18 +99,6 @@ All notable changes to DockSec are documented in this file.
 
 - **The bug report template and CLI reference now name `gpt-6-luna` as the
   default OpenAI model.** This follows the default model change. (#385)
-
-- **End-of-life base images are reported.** Each `FROM` in a Dockerfile is
-  checked against endoflife.date, including `ARG` defaults and every build
-  stage. A base past its end of life is `DOCKSEC-EOL-BASE` at HIGH, and one
-  within 90 days of it is MEDIUM, with the date and the nearest supported
-  release in the remediation. A stage that does not ship is one level lower.
-  Only product names are sent, responses are cached for 24 hours, and
-  `--offline` or the new `--no-eol` turns it off. Images that cannot be mapped,
-  such as private or digest-only ones, are counted in the coverage notes, and a
-  failed lookup is a detection gap. These findings are scored, so
-  `score_version` is now 5: a Dockerfile on an end-of-life base scores lower
-  than it did for the same scanner output. (#278)
 
 ### Changed
 
